@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EventOrg Manager</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">EventOrg<span class="dot">.</span></div>
+            <div class="nav-links">
+                <button class="nav-item active" onclick="switchView('dashboard')">
+                    Dashboard
+                </button>
+                <button class="nav-item" onclick="switchView('search')">
+                    Search
+                </button>
+                <button class="nav-item" onclick="switchView('manage')">
+                    Manage
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        
+        <section id="dashboard" class="view-section active">
+            <div class="section-header">
+                <div class="header-text">
+                    <h1>Table Overview</h1>
+                    <p>Manage assignments and check-in status.</p>
+                </div>
+            </div>
+
+            <div class="tabs-wrapper">
+                <div class="block-tabs" id="blockTabs">
+                    </div>
+            </div>
+            
+            <div class="table-card">
+                <table id="mainTable">
+                    <thead>
+                        <tr>
+                            <th width="10%">ID</th>
+                            <th width="20%">Wilaya</th>
+                            <th width="40%">Team Members</th>
+                            <th width="15%">Status</th>
+                            <th width="15%">Edit</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="search" class="view-section">
+            <div class="search-hero">
+                <h1>Find a Team</h1>
+                <div class="search-input-wrapper">
+                    <input type="text" id="searchInput" placeholder="Search by Name or Wilaya..." onkeyup="handleSearch()">
+                </div>
+            </div>
+
+            <div class="table-card results-card">
+                <table id="searchTable">
+                    <thead>
+                        <tr>
+                            <th width="10%">ID</th>
+                            <th width="20%">Wilaya</th>
+                            <th width="40%">Team Members</th>
+                            <th width="15%">Status</th>
+                            <th width="15%">Edit</th>
+                        </tr>
+                    </thead>
+                    <tbody id="searchBody">
+                        </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="manage" class="view-section">
+            <div class="section-header">
+                <h1>Manage Layout</h1>
+                <p>Add new tables manually or remove existing ones.</p>
+            </div>
+
+            <div class="grid-2">
+                <div class="card form-card">
+                    <div class="card-header">
+                        <h3>Add New Table</h3>
+                    </div>
+                    <form id="addForm" onsubmit="addTable(event)">
+                        <div class="form-row">
+                            <div class="form-group half">
+                                <label>Block</label>
+                                <select id="addBlock" required>
+                                    <option value="A">A</option>
+                                    <option value="B">B</option>
+                                    <option value="C">C</option>
+                                    <option value="D">D</option>
+                                    <option value="RA">RA</option>
+                                    <option value="RG">RG</option>
+                                </select>
+                            </div>
+                            <div class="form-group half">
+                                <label>Number</label>
+                                <input type="number" id="addNumber" required min="1" placeholder="e.g. 12">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Wilaya</label>
+                            <input type="text" id="addWilaya" placeholder="e.g. Oran">
+                        </div>
+                        <div class="form-group">
+                            <label>Members (Comma separated)</label>
+                            <input type="text" id="addMembers" placeholder="User1, User2, User3">
+                        </div>
+                        <button type="submit" class="btn btn-primary full-width">Create Table</button>
+                    </form>
+                </div>
+
+                <div class="card form-card">
+                    <div class="card-header">
+                        <h3>Delete Table</h3>
+                    </div>
+                    <form id="deleteForm" onsubmit="deleteTable(event)">
+                        <div class="form-group">
+                            <label>Table ID</label>
+                            <input type="text" id="deleteId" placeholder="e.g. RA12" required>
+                        </div>
+                        <div class="warning-box">
+                             This action cannot be undone.
+                        </div>
+                        <button type="submit" class="btn btn-danger full-width">Delete Permanently</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="editModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>Edit Team</h3>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editTableId">
+                
+                <div class="form-group">
+                    <label>Wilaya Origin</label>
+                    <input type="text" id="editWilaya">
+                </div>
+
+                <div class="form-group">
+                    <label>Team Members <small>(One name per line)</small></label>
+                    <textarea id="editMembers" rows="5"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+                <button onclick="saveEdit()" class="btn btn-primary">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
