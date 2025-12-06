@@ -1,0 +1,20 @@
+{
+  "name": "eventorg-manager",
+  "version": "1.0.0",
+  "description": "Event Organization Manager with Neon Database",
+  "main": "index.html",
+  "scripts": {
+    "dev": "vercel dev"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.2"
+  },
+  "devDependencies": {},
+  "keywords": [
+    "event",
+    "management",
+    "vercel",
+    "neon"
+  ],
+  "license": "ISC"
+}

@@ -1,29 +1,70 @@
-let tables = [
-    { id: 'A1', block: 'A', number: 1, wilaya: 'Oran', members: ['Ahmed Benali', 'Sara Meziani'], checkedIn: false },
-    { id: 'A2', block: 'A', number: 2, wilaya: 'Algiers', members: ['Karim Hamdi', 'Amina Talbi', 'Yacine Saidi'], checkedIn: true },
-    { id: 'B1', block: 'B', number: 1, wilaya: 'Constantine', members: ['Rami Khelifi', 'Nadia Cherif'], checkedIn: false },
-    { id: 'B2', block: 'B', number: 2, wilaya: 'Tlemcen', members: ['Farid Bensalem', 'Samira Ouali', 'Mohamed Rezki'], checkedIn: true },
-    { id: 'C1', block: 'C', number: 1, wilaya: 'Annaba', members: ['Lyes Mekki', 'Hanane Larbi'], checkedIn: false },
-    { id: 'RA1', block: 'RA', number: 1, wilaya: 'Blida', members: ['Omar Brahim', 'Asma Ferhat'], checkedIn: true },
-];
-
+let tables = [];
 let currentBlock = 'all';
 
-function init() {
-    loadFromStorage();
+async function init() {
+    await loadFromDatabase();
     renderBlockTabs();
     renderTable();
     renderSearchResults(tables);
 }
 
-function saveToStorage() {
-    localStorage.setItem('eventorg_tables', JSON.stringify(tables));
+async function loadFromDatabase() {
+    try {
+        const response = await fetch('/api/tables');
+        if (response.ok) {
+            tables = await response.json();
+        } else {
+            console.error('Failed to load tables');
+            tables = [
+                { id: 'A1', block: 'A', number: 1, wilaya: 'Oran', members: ['Ahmed Benali', 'Sara Meziani'], checkedIn: false },
+                { id: 'A2', block: 'A', number: 2, wilaya: 'Algiers', members: ['Karim Hamdi', 'Amina Talbi'], checkedIn: true },
+            ];
+        }
+    } catch (error) {
+        console.error('Database error:', error);
+        tables = [
+            { id: 'A1', block: 'A', number: 1, wilaya: 'Oran', members: ['Ahmed Benali', 'Sara Meziani'], checkedIn: false },
+        ];
+    }
 }
 
-function loadFromStorage() {
-    const stored = localStorage.getItem('eventorg_tables');
-    if (stored) {
-        tables = JSON.parse(stored);
+async function saveTableToDatabase(table) {
+    try {
+        const response = await fetch('/api/tables', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(table)
+        });
+        return response.ok;
+    } catch (error) {
+        console.error('Save error:', error);
+        return false;
+    }
+}
+
+async function updateTableInDatabase(table) {
+    try {
+        const response = await fetch('/api/tables', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(table)
+        });
+        return response.ok;
+    } catch (error) {
+        console.error('Update error:', error);
+        return false;
+    }
+}
+
+async function deleteTableFromDatabase(id) {
+    try {
+        const response = await fetch(`/api/tables?id=${id}`, {
+            method: 'DELETE'
+        });
+        return response.ok;
+    } catch (error) {
+        console.error('Delete error:', error);
+        return false;
     }
 }
 
@@ -99,13 +140,19 @@ function renderTable() {
     `).join('');
 }
 
-function toggleCheckIn(tableId) {
+async function toggleCheckIn(tableId) {
     const table = tables.find(t => t.id === tableId);
     if (table) {
         table.checkedIn = !table.checkedIn;
-        saveToStorage();
-        renderTable();
-        renderSearchResults(tables);
+        
+        const success = await updateTableInDatabase(table);
+        if (success) {
+            renderTable();
+            renderSearchResults(tables);
+        } else {
+            alert('❌ Failed to update status. Please try again.');
+            table.checkedIn = !table.checkedIn; 
+        }
     }
 }
 
@@ -163,7 +210,7 @@ function renderSearchResults(results) {
     `).join('');
 }
 
-function addTable(event) {
+async function addTable(event) {
     event.preventDefault();
     
     const block = document.getElementById('addBlock').value;
@@ -174,7 +221,7 @@ function addTable(event) {
     const id = block + number;
     
     if (tables.find(t => t.id === id)) {
-        alert('Table ID already exists! Please use a different block or number.');
+        alert('❌ Table ID already exists! Please use a different block or number.');
         return;
     }
     
@@ -182,24 +229,29 @@ function addTable(event) {
         ? membersInput.split(',').map(m => m.trim()).filter(m => m)
         : [];
     
-    tables.push({
+    const newTable = {
         id,
         block,
         number: parseInt(number),
         wilaya: wilaya || '',
         members,
         checkedIn: false
-    });
+    };
     
-    saveToStorage();
-    renderBlockTabs();
-    renderTable();
-    renderSearchResults(tables);
+    const success = await saveTableToDatabase(newTable);
     
-    document.getElementById('addForm').reset();
+    if (success) {
+        tables.push(newTable);
+        renderBlockTabs();
+        renderTable();
+        renderSearchResults(tables);
+        document.getElementById('addForm').reset();
+    } else {
+        alert('❌ Failed to create table. Please try again.');
+    }
 }
 
-function deleteTable(event) {
+async function deleteTable(event) {
     event.preventDefault();
     
     const id = document.getElementById('deleteId').value.trim().toUpperCase();
@@ -214,13 +266,17 @@ function deleteTable(event) {
         return;
     }
     
-    tables.splice(index, 1);
-    saveToStorage();
-    renderBlockTabs();
-    renderTable();
-    renderSearchResults(tables);
+    const success = await deleteTableFromDatabase(id);
     
-    document.getElementById('deleteForm').reset();
+    if (success) {
+        tables.splice(index, 1);
+        renderBlockTabs();
+        renderTable();
+        renderSearchResults(tables);
+        document.getElementById('deleteForm').reset();
+    } else {
+        alert('❌ Failed to delete table. Please try again.');
+    }
 }
 
 function openEditModal(tableId) {
@@ -238,7 +294,7 @@ function closeModal() {
     document.getElementById('editModal').style.display = 'none';
 }
 
-function saveEdit() {
+async function saveEdit() {
     const id = document.getElementById('editTableId').value;
     const table = tables.find(t => t.id === id);
     
@@ -252,11 +308,16 @@ function saveEdit() {
         .map(m => m.trim())
         .filter(m => m);
     
-    saveToStorage();
-    renderTable();
-    renderSearchResults(tables);
-    closeModal();
+    const success = await updateTableInDatabase(table);
+    
+    if (success) {
+        renderTable();
+        renderSearchResults(tables);
+        closeModal();
+    } else {
+        alert('❌ Failed to save changes. Please try again.');
     }
+}
 
 window.onclick = function(event) {
     const modal = document.getElementById('editModal');
